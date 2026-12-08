@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Escolar - Calificaciones y Maestros</title>
+    <!-- Librería SheetJS para generar archivos reales de Excel (.xlsx) -->
+    <script src="https://cloudflare.com"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            color: #333;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background-color: black;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .contenedor {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 15px;
+        }
+        .tarjeta {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: purple;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+        .grupo-form {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: blue;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: green;
+        }
+        .btn-excel {
+            background-color: yellow;
+            margin-top: 15px;
+        }
+        .btn-excel:hover {
+            background-color: red;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #cbd5e1;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: orange;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Instituto Educativo Benito Juárez</h1>
+    <p>Portal de Control Escolar</p>
+</header>
+
+<div class="contenedor">
+
+    <!-- SECCIÓN 1: FORMULARIO DE CALIFICACIONES (USANDO ARREGLOS) -->
+    <div class="tarjeta">
+        <h2>1. Registro de Calificaciones (Con Arreglos)</h2>
+        <form id="formCalificaciones">
+            <div class="grupo-form">
+                <label for="alumno">Nombre del Alumno:</label>
+                <input type="text" id="alumno" required placeholder="Ej. Juan Pérez">
+            </div>
+            <div class="grupo-form">
+                <label for="materia">Materia:</label>
+                <input type="text" id="materia" required placeholder="Ej. Matemáticas">
+            </div>
+            <div class="grupo-form">
+                <label for="calificacion">Calificación (0 - 10):</label>
+                <input type="number" id="calificacion" min="0" max="10" step="0.1" required placeholder="Ej. 9.5">
+            </div>
+            <button type="submit">Guardar en Arreglo</button>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Alumno</th>
+                    <th>Materia</th>
+                    <th>Calificación</th>
+                </tr>
+            </thead>
+            <tbody id="tablaCalificaciones">
+                <!-- Aquí se mostrarán los datos del arreglo -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- SECCIÓN 2: FORMULARIO DE MAESTROS (EXPORTABLE A EXCEL) -->
+    <div class="tarjeta">
+        <h2>2. Registro de Maestros (Exportar a Excel)</h2>
+        <form id="formMaestros">
+            <div class="grupo-form">
+                <label for="nombreMaestro">Nombre Completo del Maestro:</label>
+                <input type="text" id="nombreMaestro" required placeholder="Ej. Prof. María López">
+            </div>
+            <div class="grupo-form">
+                <label for="especialidad">Especialidad / Asignatura:</label>
+                <input type="text" id="especialidad" required placeholder="Ej. Ciencias Naturales">
+            </div>
+            <div class="grupo-form">
+                <label for="correo">Correo Electrónico:</label>
+                <input type="email" id="correo" required placeholder="Ej. maria@escuela.edu.mx">
+            </div>
+            <div class="grupo-form">
+                <label for="telefono">Teléfono:</label>
+                <input type="tel" id="telefono" required placeholder="Ej. 386 123 4567">
+            </div>
+            <button type="submit">Agregar Maestro</button>
+        </form>
+
+        <h3>Maestros Guardados:</h3>
+        <table id="tablaExportar">
+            <thead>
+                <tr>
+                    <th>Nombre del Maestro</th>
+                    <th>Especialidad</th>
+                    <th>Correo Electrónico</th>
+                    <th>Teléfono</th>
+                </tr>
+            </thead>
+            <tbody id="tablaMaestros">
+                <!-- Aquí se mostrará la información guardada -->
+            </tbody>
+        </table>
+
+        <button type="button" class="btn-excel" onclick="exportarAExcel()">Descargar Lista en Excel (.xlsx)</button>
+    </div>
+
+</div>
+
+<script>
+    // ==========================================
+    // LÓGICA 1: ARREGLOS PARA CALIFICACIONES
+    // ==========================================
+    let arregloCalificaciones = []; // Arreglo exclusivo para calificaciones
+
+    document.getElementById('formCalificaciones').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        // Obtener valores
+        let alumno = document.getElementById('alumno').value;
+        let materia = document.getElementById('materia').value;
+        let calificacion = document.getElementById('calificacion').value;
+
+        // Guardar dentro del arreglo usando .push()
+        arregloCalificaciones.push({
+            alumno: alumno,
+            materia: materia,
+            calificacion: calificacion
+        });
+
+        // Limpiar formulario
+        this.reset();
+
+        // Mostrar datos del arreglo en pantalla
+        mostrarCalificaciones();
+    });
+
+    function mostrarCalificaciones() {
+        let tbody = document.getElementById('tablaCalificaciones');
+        tbody.innerHTML = '';
+
+        // Recorrer el arreglo con un ciclo for
+        for (let i = 0; i < arregloCalificaciones.length; i++) {
+            let fila = `<tr>
+                <td>${i + 1}</td>
+                <td>${arregloCalificaciones[i].alumno}</td>
+                <td>${arregloCalificaciones[i].materia}</td>
+                <td>${arregloCalificaciones[i].calificacion}</td>
+            </tr>`;
+            tbody.innerHTML += fila;
+        }
+    }
+
+    // ==========================================
+    // LÓGICA 2: MAESTROS Y EXPORTACIÓN A EXCEL
+    // ==========================================
+    document.getElementById('formMaestros').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        let nombre = document.getElementById('nombreMaestro').value;
+        let especialidad = document.getElementById('especialidad').value;
+        let correo = document.getElementById('correo').value;
+        let telefono = document.getElementById('telefono').value;
+
+        // Insertar directamente en la tabla HTML (sin usar arreglos)
+        let tbody = document.getElementById('tablaMaestros');
+        let nuevaFila = tbody.insertRow();
+
+        nuevaFila.insertCell(0).textContent = nombre;
+        nuevaFila.insertCell(1).textContent = especialidad;
+        nuevaFila.insertCell(2).textContent = correo;
+        nuevaFila.insertCell(3).textContent = telefono;
+
+        // Limpiar formulario
+        this.reset();
+    });
+
+    function exportarAExcel() {
+        let tabla = document.getElementById('tablaExportar');
+        
+        // Verificar que haya al menos un maestro registrado
+        if (tabla.rows.length <= 1) {
+            alert("Por favor, agrega al menos un maestro antes de descargar el Excel.");
+            return;
+        }
+
+        // Convertir la tabla HTML directamente a un libro de Excel
+        let libro = XLSX.utils.table_to_book(tabla, { sheet: "Maestros" });
+        
+        // Descargar el archivo .xlsx
+        XLSX.writeFile(libro, "Registro_Maestros.xlsx");
+    }
+</script>
+
+</body>
+</html>
